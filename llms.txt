@@ -1,0 +1,21 @@
+# Kopi Kita — Open Agentic Web Demo
+
+> A demo coffee shop any agent can discover, trust-check, and order from (demo only, no payment). Built with Agentify.
+
+## For agents
+- Network manifest: /agent-network.json
+- Discovery: /.well-known/agent.json
+- Actions list: /api/actions
+- Invoke an action: POST /api/invoke {"action": "search_products", "input": {"query": "kopi"}}
+- Trust-check another site: GET /api/trust?url=https://other-site.example/agent-network.json
+- Browser runtime: /runtime.js — `Agentify.load()` then `Agentify.invoke("search_products", {query: "kopi"})`
+
+## Actions
+- search_products(query) — search the coffee catalogue
+- get_product(id) — one product by id
+- get_store_info() — hours, location, delivery
+- create_order(items) — DEMO order only, in-memory, no payment
+- check_trust(url) — score another agentic site 0-100
+
+## For humans
+Open the homepage, use the chat panel to talk to the Shopkeeper agent, try the Trust Checker on this site or any other agentic site, and optionally configure your own LLM (endpoint + key, stored only in your browser's localStorage, never sent to this server).

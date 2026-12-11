@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopi Kita — Open Agentic Web Demo (Agentify)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>☕ Kopi Kita <span class="tag">open agentic web demo</span></h1>
+  <p>Warung kopi demo yang bisa ditemukan, dicek kepercayaannya, dan dipesan oleh <b>agen AI mana pun</b> — pakai teknologi web biasa. Dibangun dengan <b>Agentify</b>: komponen drop-in yang mengubah website apa pun menjadi agentic website. Demo only: tanpa pembayaran, tanpa data pribadi.</p>
+  <nav>
+    <a href="agent-network.json">agent-network.json</a>
+    <a href=".well-known/agent.json">agent.json</a>
+    <a href="llms.txt">llms.txt</a>
+    <a href="api/actions">/api/actions</a>
+    <a href="runtime.js">runtime.js</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1 · Ngobrol dengan agen Shopkeeper</h2>
+    <p class="muted">Agen berjalan di browser (<code>runtime.js</code>). Tanpa kunci LLM pun jalan — aturan lokal. Coba: <i>“menu apa saja?”</i>, <i>“jam berapa buka?”</i>, <i>“pesan es kopi susu”</i>.</p>
+    <div id="chat" class="chat" aria-live="polite"></div>
+    <form id="chat-form">
+      <input id="chat-input" placeholder="Tanya menu, jam buka, atau pesan…" autocomplete="off">
+      <button type="submit">Kirim</button>
+    </form>
+    <p class="muted" id="chat-via"></p>
+    <h3>Menu (demo)</h3>
+    <ul id="menu"></ul>
+  </section>
+
+  <section class="card">
+    <h2>2 · Trust Checker — cek situs agentic lain</h2>
+    <p class="muted">Mengambil <code>/agent-network.json</code> (lalu <code>/.well-known/agent.json</code>) dari URL yang kamu beri, memvalidasi, dan memberi skor 0–100. Coba situs ini dulu:</p>
+    <form id="trust-form">
+      <input id="trust-url" value="" placeholder="https://contoh-situs.example">
+      <button type="submit">Cek trust</button>
+    </form>
+    <pre id="trust-out">Belum dicek.</pre>
+    <p class="muted">Catatan: dari browser, situs target harus mengizinkan CORS. Versi server (<code>GET /api/trust?url=…</code>) tidak kena batas CORS.</p>
+  </section>
+
+  <section class="card">
+    <h2>3 · Panggil agen dari agen lain (API)</h2>
+    <pre><code>POST /api/invoke
+{"action": "search_products", "input": {"query": "kopi"}}
+
+GET /api/trust?url=https://situs-lain.example/agent-network.json</code></pre>
+    <p class="muted">Aksi: <code>search_products</code>, <code>get_product</code>, <code>get_store_info</code>, <code>create_order</code> (demo), <code>check_trust</code>.</p>
+    <h3>Manifest jaringan ini</h3>
+    <pre id="manifest">Memuat…</pre>
+  </section>
+
+  <section class="card">
+    <h2>4 · Konfigurasi LLM (opsional, milikmu sendiri)</h2>
+    <p class="muted">Agen bisa memakai LLM pilihanmu. Endpoint + kunci disimpan <b>hanya di browser kamu</b> (localStorage) dan hanya dikirim ke endpoint yang kamu tulis — tidak pernah ke server demo ini. Kosongkan untuk kembali ke aturan lokal.</p>
+    <form id="llm-form">
+      <label>Endpoint (format chat-completions) <input id="llm-endpoint" placeholder="https://api.example.com/v1/chat/completions"></label>
+      <label>Model <input id="llm-model" placeholder="model-name"></label>
+      <label>API key <input id="llm-key" type="password" placeholder="sk-…" autocomplete="off"></label>
+      <button type="submit">Simpan di browser ini</button>
+      <button type="button" id="llm-clear">Hapus</button>
+    </form>
+    <p class="muted" id="llm-status"></p>
+  </section>
+</main>
+
+<footer>
+  <p>Agentify 1.0.0 · MIT · Open Agentic Web Challenge (Cognizant) · Deadline 11 Jan 2027 23:00 WIB · <a href="https://cognizant-agenticweb.devpost.com/">Devpost</a> (pendaftaran &amp; submit oleh pemilik, bukan di sini)</p>
+</footer>
+
+<script src="runtime.js"></script>
+<script>
+(function () {
+  var chat = document.getElementById("chat");
+  function say(who, text) {
+    var d = document.createElement("div");
+    d.className = "msg " + who;
+    d.textContent = (who === "user" ? "Kamu: " : "Shopkeeper: ") + text;
+    chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  }
+  document.getElementById("chat-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var input = document.getElementById("chat-input");
+    var text = input.value.trim(); if (!text) return;
+    input.value = ""; say("user", text);
+    try {
+      var r = await Agentify.chat(text);
+      say("agent", r.reply);
+      document.getElementById("chat-via").textContent = "Dijawab via: " + r.via;
+    } catch (err) { say("agent", "Maaf, error: " + err.message); }
+  });
+  document.getElementById("trust-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var url = document.getElementById("trust-url").value.trim(); if (!url) return;
+    var out = document.getElementById("trust-out"); out.textContent = "Mengecek " + url + " …";
+    try { out.textContent = JSON.stringify(await Agentify.checkTrust(url), null, 2); }
+    catch (err) { out.textContent = "Error: " + err.message; }
+  });
+  var llmForm = document.getElementById("llm-form");
+  function refreshLlm() {
+    var c = Agentify.llmConfig();
+    document.getElementById("llm-status").textContent = c && c.endpoint ? ("LLM aktif: " + (c.model || "(tanpa nama model)") + " @ " + c.endpoint + " (kunci tersimpan lokal)") : "Mode aturan lokal (tanpa LLM).";
+  }
+  llmForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var endpoint = document.getElementById("llm-endpoint").value.trim();
+    if (!endpoint) { Agentify.setLlmConfig(null); }
+    else Agentify.setLlmConfig({ endpoint: endpoint, model: document.getElementById("llm-model").value.trim(), api_key: document.getElementById("llm-key").value });
+    refreshLlm();
+  });
+  document.getElementById("llm-clear").addEventListener("click", function () {
+    Agentify.setLlmConfig(null);
+    document.getElementById("llm-endpoint").value = ""; document.getElementById("llm-model").value = ""; document.getElementById("llm-key").value = "";
+    refreshLlm();
+  });
+  (async function init() {
+    document.getElementById("trust-url").value = location.origin;
+    document.getElementById("menu").innerHTML = Agentify.products.map(function (p) {
+      return "<li><b>" + p.name + "</b> — Rp" + p.price_idr + " · " + p.desc + ' <button data-id="' + p.id + '">Pesan (demo)</button></li>';
+    }).join("");
+    document.getElementById("menu").addEventListener("click", async function (e) {
+      var b = e.target.closest("button[data-id]"); if (!b) return;
+      var o = await Agentify.invoke("create_order", { items: [{ id: b.dataset.id, qty: 1 }] });
+      say("agent", "Demo order " + o.order_id + " dibuat, total Rp" + o.total_idr + ". " + o.status + ".");
+    });
+    try {
+      var m = await Agentify.load();
+      document.getElementById("manifest").textContent = JSON.stringify(m, null, 2);
+    } catch (err) { document.getElementById("manifest").textContent = "Gagal memuat manifest: " + err.message; }
+    refreshLlm();
+    say("agent", "Halo! Saya Shopkeeper Kopi Kita. Tanya menu, jam buka, atau pesan langsung — mis. “pesan kopi tubruk”.");
+  })();
+})();
+</script>
+</body>
+</html>

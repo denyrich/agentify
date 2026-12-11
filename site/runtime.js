@@ -89,7 +89,7 @@
     store: STORE,
 
     async load(manifestUrl) {
-      manifest = await fetchManifest(manifestUrl || "/agent-network.json");
+      manifest = await fetchManifest(manifestUrl || "agent-network.json");
       return manifest;
     },
     manifest: function () { return manifest; },
@@ -99,7 +99,7 @@
     // Prefer the server API (shared order log); fall back to local rules.
     async invoke(action, input) {
       try {
-        var res = await fetch("/api/invoke", {
+        var res = await fetch("api/invoke", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: action, input: input || {} })
         });
