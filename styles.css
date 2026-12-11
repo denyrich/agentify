@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #faf6ef; color: #222; line-height: 1.5; }
+header, main, footer { max-width: 860px; margin: 0 auto; padding: 16px; }
+header h1 { margin: 0 0 8px; }
+.tag { font-size: 14px; background: #2f6f4f; color: #fff; padding: 2px 8px; border-radius: 12px; vertical-align: middle; }
+nav a { margin-right: 12px; color: #2f6f4f; }
+.card { background: #fff; border: 1px solid #e5dcc8; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.muted { color: #666; font-size: 14px; }
+.chat { border: 1px solid #ddd; border-radius: 8px; min-height: 120px; max-height: 260px; overflow: auto; padding: 10px; background: #fffdf8; }
+.msg { margin: 6px 0; }
+.msg.agent { color: #1d4d33; }
+input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; width: 100%; margin: 4px 0; }
+form { display: flex; gap: 8px; flex-wrap: wrap; }
+#chat-form input, #trust-form input { flex: 1; min-width: 200px; }
+#llm-form { flex-direction: column; }
+button { padding: 8px 14px; background: #2f6f4f; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button:hover { background: #245c40; }
+pre { background: #1e1e1e; color: #e8e8e8; padding: 12px; border-radius: 8px; overflow: auto; font-size: 13px; }
+code { background: #eee; padding: 1px 4px; border-radius: 4px; }
+pre code { background: none; padding: 0; }
+footer { color: #666; font-size: 13px; }
