@@ -1,0 +1,93 @@
+{
+  "$schema": "https://worldwideagenticweb.org/spec/agent-network.json",
+  "spec_version": "0.1.0",
+  "network": {
+    "id": "kopi-kita-demo",
+    "name": "Kopi Kita — Open Agentic Web Demo",
+    "description": "A tiny demo coffee shop that any agent can discover, trust-check, and transact with (demo orders only, no payment) using only open web technology. Built with Agentify, a drop-in component that turns any website into an open agentic website.",
+    "version": "1.0.0",
+    "homepage": "https://example.invalid/kopi-kita",
+    "owner": {
+      "name": "Kopi Kita (demo)",
+      "contact": "hello@example.invalid"
+    },
+    "runtime": "/runtime.js",
+    "discovery": {
+      "agent_json": "/.well-known/agent.json",
+      "llms_txt": "/llms.txt",
+      "network_json": "/agent-network.json"
+    },
+    "trust": {
+      "checks_url": "/api/trust?url={url}",
+      "policy": "Demo only: no real payment, no personal data stored, orders live in server memory and vanish on restart."
+    }
+  },
+  "agents": [
+    {
+      "id": "shopkeeper",
+      "name": "Shopkeeper",
+      "role": "Store assistant: answers product/store questions and takes demo orders.",
+      "capabilities": ["search_products", "get_product", "get_store_info", "create_order"],
+      "model": "local-rules (no LLM key needed); optional BYO LLM configured in the browser only",
+      "entrypoint": "/api/invoke"
+    },
+    {
+      "id": "trust-checker",
+      "name": "Trust Checker",
+      "role": "Discovers another agentic website, fetches its agent-network.json / agent.json, validates it and scores trust 0-100.",
+      "capabilities": ["check_trust"],
+      "model": "local-rules",
+      "entrypoint": "/api/trust?url={url}"
+    }
+  ],
+  "actions": [
+    {
+      "name": "search_products",
+      "description": "Search the demo coffee catalogue by keyword.",
+      "input": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+      "output": {"type": "array", "description": "Matching products with id, name, price_idr."},
+      "side_effects": "none",
+      "auth": "none"
+    },
+    {
+      "name": "get_product",
+      "description": "Get one product by id.",
+      "input": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+      "output": {"type": "object", "description": "Product detail or an error if unknown."},
+      "side_effects": "none",
+      "auth": "none"
+    },
+    {
+      "name": "get_store_info",
+      "description": "Opening hours, location and delivery info for the demo shop.",
+      "input": {"type": "object", "properties": {}},
+      "output": {"type": "object", "description": "Store info."},
+      "side_effects": "none",
+      "auth": "none"
+    },
+    {
+      "name": "create_order",
+      "description": "Place a DEMO order (no payment, no real fulfilment). Items are product ids with quantities.",
+      "input": {"type": "object", "properties": {"items": {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "string"}, "qty": {"type": "integer", "minimum": 1}}, "required": ["id", "qty"]}}}, "required": ["items"]},
+      "output": {"type": "object", "description": "Order confirmation with order id and total_idr."},
+      "side_effects": "creates an in-memory demo order only",
+      "auth": "none"
+    },
+    {
+      "name": "check_trust",
+      "description": "Trust-check another agentic website by URL: fetches its agent-network.json (falling back to /.well-known/agent.json) and scores it 0-100.",
+      "input": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+      "output": {"type": "object", "description": "Score, grade, passed/failed checks, and the fetched manifest summary."},
+      "side_effects": "none (read-only fetch)",
+      "auth": "none"
+    }
+  ],
+  "endpoints": {
+    "network_json": "/agent-network.json",
+    "agent_json": "/.well-known/agent.json",
+    "llms_txt": "/llms.txt",
+    "actions": "/api/actions",
+    "invoke": "/api/invoke",
+    "trust": "/api/trust?url={url}"
+  }
+}
